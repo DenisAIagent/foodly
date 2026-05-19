@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1B3A2F"/>
+      <stop offset="100%" stop-color="#0F1F18"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="32%" r="48%">
+      <stop offset="0%" stop-color="#FF6B35" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#FF6B35" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <g font-family="Space Grotesk, Inter, system-ui, sans-serif" fill="#FAF7F1">
+    <text x="80" y="120" font-size="20" font-weight="500" letter-spacing="6" opacity="0.7">FOODLY — LISBOA · ALMADA · CAPARICA</text>
+    <text x="80" y="320" font-size="108" font-weight="600" letter-spacing="-3">Mangez bien.</text>
+    <text x="80" y="430" font-size="108" font-weight="600" letter-spacing="-3" fill="#FF6B35">Sans y penser.</text>
+    <text x="80" y="520" font-size="28" font-weight="400" opacity="0.85">Repas healthy cuisinés et livrés chaque lundi.</text>
+  </g>
+  <circle cx="1080" cy="540" r="14" fill="#FF6B35"/>
+</svg>

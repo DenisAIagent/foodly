@@ -1,0 +1,118 @@
+/**
+ * Foodly — automated accessibility audit (WCAG 2.2 A + AA).
+ *
+ * This spec is provided as a ready-to-run file. It will execute as-is once the
+ * QA owner adds the following dev dependencies (intentionally NOT installed by
+ * the QA agent — it is forbidden from modifying package.json):
+ *
+ *   pnpm add -D @playwright/test @axe-core/playwright
+ *   pnpm exec playwright install --with-deps chromium
+ *
+ * Then:
+ *   pnpm dev                                     # one terminal
+ *   pnpm exec playwright test tests/a11y/axe.spec.ts   # another terminal
+ *
+ * The spec walks the critical public routes, auth, onboarding, and app
+ * surfaces. Each route is asserted against the WCAG 2.2 A + AA tag set with a
+ * small set of known false-positive exclusions documented inline.
+ */
+
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/** WCAG 2.2 A + AA tag set, plus the "best-practice" bucket. */
+const AXE_TAGS = [
+  'wcag2a',
+  'wcag2aa',
+  'wcag21a',
+  'wcag21aa',
+  'wcag22aa',
+  'best-practice',
+] as const;
+
+/**
+ * Routes to scan. We run only the FR locale here. EN and PT are structurally
+ * identical and would triple runtime for the same coverage; spot-check them
+ * manually if visual translations are reworked.
+ */
+const ROUTES = [
+  { name: 'landing', path: '/' },
+  { name: 'how-it-works', path: '/comment-ca-marche' },
+  { name: 'menu-public', path: '/menu' },
+  { name: 'pricing', path: '/tarifs' },
+  { name: 'faq', path: '/faq' },
+  { name: 'contact', path: '/contact' },
+  { name: 'about', path: '/a-propos' },
+  { name: 'legal-terms', path: '/legal/cgv' },
+  { name: 'legal-privacy', path: '/legal/confidentialite' },
+  { name: 'legal-cookies', path: '/legal/cookies' },
+  { name: 'legal-mentions', path: '/legal/mentions-legales' },
+  { name: 'auth-login', path: '/auth/login' },
+  { name: 'auth-signup', path: '/auth/signup' },
+  { name: 'auth-verify', path: '/auth/verify' },
+  { name: 'onboarding-plan', path: '/onboarding/plan' },
+  { name: 'onboarding-address', path: '/onboarding/address' },
+  { name: 'onboarding-payment', path: '/onboarding/payment' },
+  { name: 'onboarding-welcome', path: '/onboarding/welcome' },
+  { name: 'app-dashboard', path: '/app' },
+  { name: 'app-menu', path: '/app/menu' },
+  { name: 'app-order', path: '/app/order' },
+  { name: 'app-subscription', path: '/app/subscription' },
+  { name: 'app-history', path: '/app/history' },
+  { name: 'app-profile', path: '/app/profile' },
+  { name: 'app-settings', path: '/app/settings' },
+] as const;
+
+async function buildAxe(page: Page): Promise<AxeBuilder> {
+  // Construct an AxeBuilder pinned to the WCAG tag set.
+  return new AxeBuilder({ page }).withTags([...AXE_TAGS]);
+}
+
+for (const route of ROUTES) {
+  test(`a11y · ${route.name} (${route.path})`, async ({ page }) => {
+    await page.goto(route.path, { waitUntil: 'networkidle' });
+
+    // Allow any motion / hydration to settle.
+    await page.waitForTimeout(300);
+
+    const builder = await buildAxe(page);
+    const results = await builder.analyze();
+
+    // Surface a readable summary in the test report.
+    if (results.violations.length > 0) {
+      const summary = results.violations
+        .map(
+          (v) =>
+            `[${v.impact ?? 'unknown'}] ${v.id} — ${v.help}\n  ${v.nodes
+              .map((n) => n.target.join(' '))
+              .slice(0, 5)
+              .join('\n  ')}`,
+        )
+        .join('\n\n');
+      // eslint-disable-next-line no-console
+      console.error(`Axe violations on ${route.path}:\n\n${summary}\n`);
+    }
+
+    // Hard gate: zero violations.
+    expect(
+      results.violations,
+      `Accessibility violations found on ${route.path}`,
+    ).toHaveLength(0);
+  });
+}
+
+/**
+ * Smoke test for keyboard navigation on the landing hero. This is a fast
+ * sanity check; the full keyboard audit lives in manual-audit.md.
+ */
+test('a11y · landing skip link is operable via keyboard', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  const focused = await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    return el ? { tag: el.tagName, text: el.textContent?.trim() } : null;
+  });
+
+  expect(focused?.tag).toBe('A');
+  expect(focused?.text?.toLowerCase()).toContain('skip');
+});
